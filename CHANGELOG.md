@@ -1,3 +1,16 @@
+# 0.21.0
+
+`getMany` now always returns one result per requested ID, in the same order.
+Documents hidden by a read rule are returned as `null`, the same as documents
+that don't exist:
+
+```ts
+// `secrets[i]` corresponds to `secretIds[i]`, `null` if not found or not readable.
+const secrets = await ctx.table("secrets").getMany(secretIds);
+```
+
+Read rules are no longer evaluated for IDs that don't match any document.
+
 # 0.20.1
 
 Fixes performance when replacing large many:many edge lists. `replace` now
