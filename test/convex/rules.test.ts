@@ -50,6 +50,35 @@ test("rules - firstX", async () => {
 });
 
 // First created user is set as viewer
+test("rules - getMany keeps positions", async () => {
+  const t = convexTest(schema);
+  const secretIds = await t.run(async (baseCtx) => {
+    const ctx = await runCtx(baseCtx);
+
+    const [user1Id, user2Id] = await ctx.table("users").insertMany([
+      { name: "Stark", email: "tony@stark.com", height: 3 },
+      { name: "Musk", email: "elon@musk.com" },
+    ]);
+    const ids = await ctx.skipRules.table("secrets").insertMany([
+      { value: "bada boom", ownerId: user2Id },
+      { value: "chicka blah", ownerId: user1Id },
+      { value: "gone", ownerId: user1Id },
+    ]);
+    await baseCtx.db.delete("secrets", ids[2]);
+    return ids;
+  });
+
+  await t.run(async (baseCtx) => {
+    const ctx = await runCtx(baseCtx);
+    const secrets = await ctx.table("secrets").getMany(secretIds);
+    expect(secrets).toHaveLength(3);
+    expect(secrets[0]).toBeNull();
+    expect(secrets[1]?.value).toEqual("chicka blah");
+    expect(secrets[2]).toBeNull();
+  });
+});
+
+// First created user is set as viewer
 test("rules - edge", async () => {
   const t = convexTest(schema);
   await t.run(async (baseCtx) => {

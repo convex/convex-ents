@@ -1057,6 +1057,7 @@ class PromiseTableImpl<
             )) as any;
           },
       throwIfNull,
+      true,
     );
   }
 
@@ -1225,6 +1226,9 @@ class PromiseEntsOrNullImpl<
       DocumentByName<EntsDataModel, Table>[] | null
     >,
     private throwIfNull: boolean,
+    // When true, documents hidden by the read rule are returned as `null`
+    // instead of being removed, keeping results positional (`getMany`).
+    private nullifyHidden = false,
   ) {
     super(() => {});
   }
@@ -1330,6 +1334,7 @@ class PromiseEntsOrNullImpl<
       this.table,
       docs,
       this.throwIfNull,
+      this.nullifyHidden,
     );
   }
 
@@ -3445,6 +3450,7 @@ async function filterByReadRule<Doc extends GenericDocument>(
   table: string,
   docs: Doc[] | null,
   throwIfNull: boolean,
+  nullifyHidden = false,
 ) {
   if (docs === null) {
     return null;
@@ -3455,6 +3461,10 @@ async function filterByReadRule<Doc extends GenericDocument>(
   }
   const decisions = await Promise.all(
     docs.map(async (doc) => {
+      // Missing documents (from `getMany`) are not subject to the read rule
+      if (doc === null) {
+        return true;
+      }
       const decision = await readPolicy(
         entWrapper(doc, ctx, entDefinitions, table),
       );
@@ -3468,7 +3478,9 @@ async function filterByReadRule<Doc extends GenericDocument>(
       return decision;
     }),
   );
-  return docs.filter((_, i) => decisions[i]);
+  return nullifyHidden
+    ? docs.map((doc, i) => (decisions[i] ? doc : (null as any as Doc)))
+    : docs.filter((_, i) => decisions[i]);
 }
 
 function getIndexFields(
