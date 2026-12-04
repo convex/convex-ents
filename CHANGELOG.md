@@ -1,15 +1,18 @@
 # 0.21.0
 
+**Breaking** runtime change:
+
 `getMany` now always returns one result per requested ID, in the same order.
 Documents hidden by a read rule are returned as `null`, the same as documents
-that don't exist:
+that don't exist (before they were incorrectly dropped from the returned array):
 
 ```ts
 // `secrets[i]` corresponds to `secretIds[i]`, `null` if not found or not readable.
 const secrets = await ctx.table("secrets").getMany(secretIds);
 ```
 
-Read rules are no longer evaluated for IDs that don't match any document.
+Read rules are no longer evaluated for IDs that don't match any document (before
+read rule could be passed a `null`).
 
 # 0.20.1
 
