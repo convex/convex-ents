@@ -21,7 +21,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "setup": "npm install && cd test && npm install",
-    "build": "npx tsup src --dts --sourcemap --clean",
+    "build": "npx tsup src --dts --sourcemap --clean && prettier --write --ignore-path .prettierignore \"dist/**/*.d.ts\"",
     "docs": "cd docs && npm run dev",
     "lint": "tsc && eslint . && prettier --check . && cd test && npm run lint",
     "format": "prettier --write .",
